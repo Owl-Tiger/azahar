@@ -267,10 +267,12 @@ void Module::Interface::StartCapture(Kernel::HLERequestContext& ctx) {
                 continue;
             }
             if (!port.is_active) {
-                // This doesn't return an error, but seems to put the camera in an undefined
-                // state
-                LOG_ERROR(Service_CAM, "port {} hasn't been activated", i);
-                continue;
+                // Some games (e.g. Dragon Ball Heroes: Ultimate Mission series) call
+                // StartCapture without a preceding Activate. Real hardware still
+                // captures in this state, so activate the port implicitly using its
+                // currently assigned camera instead of dropping the capture.
+                LOG_WARNING(Service_CAM, "port {} hasn't been activated, activating implicitly", i);
+                cam->ActivatePort(i, port.camera_id);
             }
             auto& camera = cam->cameras[port.camera_id];
             if (!camera.impl) {
